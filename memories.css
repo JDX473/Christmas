@@ -1,0 +1,47 @@
+#tree{transition:filter .85s,opacity .85s}
+body[data-memory=flight] #tree{opacity:.54}
+body[data-memory=album] #tree{filter:blur(14px);opacity:.32}
+body[data-memory=finale] #tree{opacity:.22;filter:blur(2px)}
+body[data-memory] header,body[data-memory] #hint{visibility:hidden}
+#stars,#fingertip{position:fixed;inset:0;pointer-events:none}
+.memory{position:absolute;left:0;top:0;width:48px;height:48px;animation:glimmer 3.8s var(--delay) infinite;color:#fffbe3;filter:drop-shadow(0 0 5px #ffb43d)}
+.memory:before{content:"";width:23px;height:28px;background:currentColor;clip-path:polygon(50% 0,55% 36%,62% 44%,100% 50%,62% 55%,55% 64%,50% 100%,44% 64%,37% 55%,0 50%,37% 44%,44% 36%);transition:scale .4s}
+.memory:after{content:"";position:absolute;width:42px;height:17px;border:1px dashed #ffd98499;border-radius:50%;transform:rotate(-15deg);transition:scale .55s}
+.memory.seen:after{border:1px solid #ffdf8ea3;box-shadow:0 0 7px #ffc46588}
+.memory.focus,.memory:focus-visible,.memory.chosen{opacity:1;animation:none;filter:drop-shadow(0 0 9px #ffc664)}
+.memory.focus:before,.memory:focus-visible:before{scale:1.65}
+.memory.focus:after,.memory:focus-visible:after{scale:1.6;animation:swirl 3s linear infinite}
+.memory.suggest{animation:glimmer 1.65s ease infinite}
+@keyframes swirl{to{transform:rotate(345deg)}}
+@keyframes glimmer{0%,100%{opacity:.66;filter:drop-shadow(0 0 3px #ffc664)}50%{opacity:1;filter:drop-shadow(0 0 9px #ffb43d)}}
+#back:focus:not(:focus-visible),#read:focus:not(:focus-visible){outline:none}
+.memory.chosen{transition:transform .82s cubic-bezier(.3,0,.25,1)}
+[data-memory=flight] .memory:not(.chosen){opacity:.18;animation:none}
+#fingertip{inset:-5px auto auto -5px;width:10px;height:10px;background:#fff4c6;box-shadow:0 0 10px #ffbc52;border-radius:50%}
+#album,#finale{position:fixed;inset:0;font:16px/1.7 Georgia,"Songti SC",SimSun,serif;text-align:center;color:#fff0d0}
+#album{background:#02081769;display:flex;flex-direction:column;align-items:center;justify-content:safe center;animation:appear .6s both;overflow:clip}
+#back{position:fixed;left:16px;top:max(12px,env(safe-area-inset-top));width:44px;height:44px;font-size:26px;z-index:1}
+#chapter{font-size:clamp(16px,2.4vh,23px);letter-spacing:.23em;text-shadow:0 0 10px #ffbd5e80;margin-bottom:4vh}
+#frame{position:relative;flex:none;touch-action:pan-y}
+#dust{position:absolute;z-index:1;inset:-72px;width:calc(100% + 144px);height:calc(100% + 144px);pointer-events:none}
+#picture{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);mask-size:100% 100%;-webkit-mask-size:100% 100%;user-select:none;-webkit-user-drag:none;object-fit:contain}
+#picture.sideways{transform:translate(-50%,-50%) rotate(-90deg)}
+#words{width:min(84vw,470px);margin-top:4vh;font-size:clamp(14px,2vh,18px);letter-spacing:.06em;white-space:pre-line;text-wrap:pretty;max-height:24vh;overflow:auto}
+#pages,#dots{display:flex;justify-content:center;align-items:center}
+#pages button{width:48px;height:44px;font-size:27px;color:#f6d89e}
+#pages button:disabled{opacity:.16;cursor:default}
+#dots button{width:32px;font-size:13px;opacity:.38}
+#dots button[aria-current=true]{opacity:1;text-shadow:0 0 9px gold}
+#finale svg{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(88vw,55vh);height:auto;stroke:#ffe1a0;stroke-width:.25;filter:drop-shadow(0 0 4px #ffab34);stroke-dasharray:1;animation:connect 2.2s 1.4s both,beat 1s 3.7s 2}
+#finale g{fill:#ffdb95;stroke:none;animation:appear 1.2s 3s both}
+@keyframes connect{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes beat{50%{filter:drop-shadow(0 0 10px #ffbc50);stroke-width:.6}}
+[data-memory=finale] .memory{transition:transform 1.5s ease-in-out;animation:none}
+[data-memory=finale] .memory:after{display:none}
+#days{position:absolute;bottom:75%;width:100%;white-space:pre-line;letter-spacing:.1em;animation:appear 1.6s 3.5s both}
+#read{position:absolute;top:80%;left:50%;translate:-50% 0;letter-spacing:.2em;min-height:44px;animation:appear 1.5s 4.4s both}
+@media(max-height:550px){
+ #album{justify-content:safe center;padding:20px 0;overflow-y:auto;overflow-x:hidden}
+ #words{max-width:75vw;line-height:1.4}
+ #chapter,#words{margin-block:8px}
+}

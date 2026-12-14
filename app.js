@@ -1,5 +1,5 @@
 // 修改这里的三项即可定制情书
-const letter={
+const letter=window.giftBook?.letter||{
  to:'我的宝贝，',
  body:`今年的圣诞树，我想亲手为你种一棵。没有松针，也不用浇水，每一颗亮起来的小星星，都是我想见你的一个瞬间。
 
@@ -26,6 +26,7 @@ function setStage(next){
  offer.hidden=next!=='invite'
 }
 function advanceStory(age){
+ memories.tick(age)
  if(stage==='opening'&&age>=9.5){
   if(asked)setStage('explore')
   else{
@@ -38,6 +39,7 @@ function advanceStory(age){
  }
 }
 function begin(){
+ memories.reset()
  if(active)stop()
  drag=null;target=rotation=0
  uniforms.spread.value=uniforms.heart.value=0
@@ -61,12 +63,12 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&menu.open)menu.open=false
 })
 function scatter(on){
- if(openingLetter)return
+ if(openingLetter||memories.busy())return
  target=Number(on)
  if(active)tell(on?'轻轻握拳，让星星回到树上':'拇指和食指轻捏，看看星光里藏着什么')
 }
 function reveal(){
- if(openingLetter)return
+ if(openingLetter||memories.busy())return
  tell();menu.open=false;menu.hidden=true
  target=0;openingLetter=true
  setTimeout(()=>dialog.showModal(),2100)
@@ -76,13 +78,14 @@ $('dialog button').onclick=()=>dialog.close()
 $('#love').onclick=reveal
 
 canvas.onpointerdown=e=>{
- if(openingLetter||!e.isPrimary||stage==='waiting'||stage==='opening')return
+ if(openingLetter||memories.busy()||!e.isPrimary||stage==='waiting'||stage==='opening')return
  if(stage==='invite')setStage('explore')
  tell()
  canvas.setPointerCapture(e.pointerId)
- drag={start:e.clientX,y:e.clientY,angle:rotation,moved:false}
+ drag={start:e.clientX,y:e.clientY,angle:rotation,moved:false,star:memories.hit(e.clientX,e.clientY)}
 }
 canvas.onpointermove=e=>{
+ if(e.pointerType==='mouse')memories.hover(e.clientX,e.clientY)
  if(!drag||!e.isPrimary)return
  const dx=e.clientX-drag.start
  if(Math.hypot(dx,e.clientY-drag.y)>6)drag.moved=true
@@ -90,7 +93,10 @@ canvas.onpointermove=e=>{
 }
 canvas.onpointerup=e=>{
  if(!e.isPrimary)return
- if(drag&&!drag.moved)scatter(!target)
+ if(drag&&!drag.moved){
+  if(drag.star>=0)memories.open(drag.star)
+  else scatter(!target)
+ }
  drag=null
 }
 canvas.onpointercancel=()=>drag=null
@@ -123,7 +129,9 @@ video.muted=true;video.playsInline=true
 let active=false,session=0,tracker,priorX,pose='',since=0,latched=false,lastSeen=0
 const instructions='试着向星星张开手掌'
 function gesture(hand,now){
+ if(memories.busy())return
  if(!hand){
+  memories.aim(null)
   priorX=null
   if(now-lastSeen>200){pose='';latched=false}
   return
@@ -133,18 +141,23 @@ function gesture(hand,now){
  const palm=dist(0,9)
  const extended=[8,12,16,20].filter(i=>dist(0,i)>dist(0,i-2)+palm*.24).length
  const next=dist(4,8)<palm*.32&&extended>=1?'pinch':extended===4?'open':extended===0?'closed':'rotate'
+ const aimed=memories.aim(hand,next)
  if(next!==pose){pose=next;since=now;latched=false;priorX=null}
  if(now-since<300||openingLetter)return
  if(!latched){
-  if(next==='pinch')reveal()
+  if(next==='pinch'){
+   if(aimed>=0)memories.open(aimed)
+   else reveal()
+  }
   if(next==='open')scatter(true)
   if(next==='closed')scatter(false)
   latched=true
  }
- if(!target&&next==='rotate'&&priorX!=null)rotation+=(priorX-hand[9].x)*6
+ if(!target&&next==='rotate'&&priorX!=null&&aimed<0)rotation+=(priorX-hand[9].x)*6
  priorX=hand[9].x
 }
 function stop(message=touchHint){
+ memories.aim(null)
  active=false;session++
  video.srcObject?.getTracks().forEach(track=>track.stop())
  video.srcObject=null

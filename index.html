@@ -5,6 +5,7 @@
 <title>Merry Christmas, My Love · 给你的圣诞树</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="memories.css">
 <body data-stage="waiting">
 <canvas id="tree" aria-label="拖动旋转圣诞树，轻点切换星海"></canvas>
 <section id="invitation">
@@ -13,6 +14,24 @@
  <button id="start">轻触星星，开启奇遇</button>
 </section>
 <header>Merry Christmas,<small>MY LOVE</small></header>
+<div id="stars" hidden></div>
+<div id="fingertip" hidden></div>
+<section id="album" hidden role="dialog" aria-modal="true" aria-labelledby="chapter">
+ <button id="back" aria-label="返回圣诞树">×</button>
+ <div id="chapter"></div>
+ <div id="frame"><canvas id="dust"></canvas><img id="picture" alt=""></div>
+ <div id="words" aria-live="polite"></div>
+ <div id="pages">
+  <button aria-label="上一张" id="prev">‹</button><div id="dots"></div>
+  <button aria-label="下一张" id="next">›</button>
+ </div>
+</section>
+<section id="finale" hidden>
+ <svg viewBox="0 0 100 100" aria-hidden="true">
+  <path pathLength="1" d="M50 29 C33 7 6 17 6 39 C6 57 26 66 50 88 C74 66 94 57 94 39 C94 17 67 7 50 29Z"/>
+ </svg>
+ <div id="days"></div><button id="read">拆开信封</button>
+</section>
 <aside>
 <button id="music" aria-label="音乐" title="音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V6l11-2v11M9 10l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/><path class="mute" d="M3 3l18 18"/></svg></button>
 <details hidden>
@@ -35,5 +54,7 @@
 <script src="particles.js"></script>
 <script src="shaders.js"></script>
 <script src="scene.js"></script>
+<script src="private/book.js"></script>
+<script src="memories.js"></script>
 <script src="app.js"></script>
 </body></html>
