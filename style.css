@@ -1,0 +1,38 @@
+@font-face{font-family:Vibes;src:url(vendor/GreatVibes.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#030817;color:#ffe7b2;overflow:hidden;font-family:system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#tree{cursor:grab}
+#tree:active{cursor:grabbing}
+header,footer{position:fixed;text-align:center;width:100%;pointer-events:none}
+header{top:4.3%;font: min(9vh,12vw) / 1.1 Vibes,cursive;color:#ffebbd;text-shadow:0 0 20px #ffb24f66,0 0 4px #ffdc7933}
+small{display:flex;align-items:center;justify-content:center;gap:18px;font:clamp(11px,1.65vh,18px) Georgia;letter-spacing:.55em;margin:.3em 0 0 .55em;color:#ecc686}
+small:before,small:after{content:"";width:68px;height:1px;background:linear-gradient(90deg,transparent,#e8c478)}
+small:after{transform:scaleX(-1)}
+aside{position:fixed;top:max(20px,env(safe-area-inset-top));right:2.4%;display:flex;gap:10px}
+button{color:inherit;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font:inherit;background:none;border:none;padding:0}
+nav,aside button{background:#081324b8;backdrop-filter:blur(14px);border:1px solid #efd09859;border-radius:40px;box-shadow:0 4px 25px #02050e52}
+aside button{width:40px;height:40px}
+svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+button:hover,button[aria-pressed=true]{color:#fff6d4;filter:drop-shadow(0 0 6px #ffc35d)}
+[aria-pressed=true] .mute{display:none}
+footer{bottom:max(4%,env(safe-area-inset-bottom));font-size:14px;letter-spacing:.08em}
+nav{display:inline-flex;align-items:center;pointer-events:auto;padding:0 6px}
+nav button{height:54px;padding:0 22px;position:relative}
+nav button+button:before{content:"";position:absolute;left:0;height:16px;border-left:1px solid #eed8a541}
+#hint{font-size:12px;color:#ecedffce;text-shadow:0 1px 4px #030714,0 0 9px #030714;margin:0 auto 13px;width:92%}
+dialog{width:min(405px,88vw);background:radial-gradient(ellipse at top,#25233a,#091425);border:1px solid #e9c58699;border-radius:18px;color:#ffe6b7;padding:32px;font:16px/2 Georgia,'SimSun',serif}
+dialog::backdrop{background:#03081888;backdrop-filter:blur(7px)}
+dialog button{position:absolute;right:10px;top:8px;width:42px;height:42px;font:26px serif}
+b{display:block;text-align:center;font-size:32px}
+h2{font-size:20px;font-weight:400}
+p{white-space:pre-line;color:#fff3de}
+address{text-align:right}
+@media(max-width:650px){
+aside{top:max(10px,env(safe-area-inset-top));right:12px;left:12px;justify-content:space-between}
+aside button{width:34px;height:34px}
+header{top:8%}
+nav button{padding:0 3vw;font-size:clamp(11px,3.3vw,14px);height:48px;gap:5px}
+footer{bottom:max(5%,env(safe-area-inset-bottom))}
+}
+@media(max-height:520px){header{top:1%}nav button{height:34px}footer{bottom:1%}#hint{display:none}}

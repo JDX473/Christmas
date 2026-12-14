@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Merry Christmas, My Love · 给你的圣诞树</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas id="night"></canvas><canvas id="tree" aria-label="拖动旋转圣诞树，轻点切换星海"></canvas>
+<header>Merry Christmas,<small>MY LOVE</small></header>
+<aside>
+<button id="replay" aria-label="重播开场" title="重播开场"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+<button id="music" aria-label="音乐" title="音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V6l11-2v11M9 10l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/><path class="mute" d="M3 3l18 18"/></svg></button>
+</aside>
+<footer>
+<div id="hint" role="status">轻触变幻 · 拖动旋转</div>
+<nav>
+<button id="scatter"><svg viewBox="0 0 24 24"><path d="m10 5 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 2v6m-3-3h6m-2 12v4m-2-2h4"/></svg><span>散成星海</span></button>
+<button id="love"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></svg>圣诞来信</button>
+<button id="camera" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-12 5l-5-7q0-3 3-1l2 2z"/></svg><span>开启手势</span></button>
+</nav>
+</footer>
+<dialog><button aria-label="关闭信件">×</button><b>✧</b><h2></h2><p></p><address></address></dialog>
+<script src="vendor/three.min.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body></html>
