@@ -36,10 +36,31 @@ void main(){
   float lift=smoothstep(.45,4.32,age);
   float pulse=sin(t*1.9);
   power*=(1.-spread)*(1.-heart);
-  p.y=mix((.5-base+.009*pulse)/scale,p.y,lift);
+  vec3 local=p;
+  p=vec3(0.,mix((.5-base+.009*pulse)/scale,1.047,lift),0.);
   if(k<7.){
-   size*=mix(1.37+.065*pulse,1.,lift);
-   power*=1.+1.9*exp(-9.*(age-.39)*(age-.39))+2.4*exp(-15.*(age-4.45)*(age-4.45));
+   float zoom=mix(2.18+.052*pulse,1.,lift);
+   size*=zoom;
+   power*=1.+.8*exp(-9.*(age-.39)*(age-.39))+1.1*exp(-15.*(age-4.45)*(age-4.45));
+   if(k==5.){
+    vec2 offset=local.xy;
+    if(local.z==1.){
+     // Travel outward without winding the arms tighter over time.
+     float r=fract(s+t*.089);
+     float angle=local.x+(2.34+.21*sin(.86*t))*pow(1.-r,3.45);
+     angle+=local.y*(.08+.68*(1.-r));
+     offset=vec2(sin(angle),cos(angle))*r;
+     power*=smoothstep(0.,.2,r)*(1.-smoothstep(.49,.95,r));
+     power*=1.48-.92*smoothstep(.02,.34,abs(local.y));
+    }else if(local.z==2.){
+     float f=fract(s+t*.18);
+     offset*=.88+.48*f;
+     power*=sin(TAU*.5*f)*.6;
+    }
+    offset+=.014*vec2(sin(t+phase),cos(t*1.3+phase));
+    p.xy+=offset*.081*zoom;
+    power*=.81+.33*sin(phase*97.+t*(1.+s*2.));
+   }
   }
   if(k==7.){
    float f=clamp((age-4.5)/1.65,0.,1.);
@@ -48,7 +69,7 @@ void main(){
    p.xy+=halo*(1.+smoothstep(0.,1.3,age)*2.)*(1.-lift);
    p.xy+=vec2(sin(phase),cos(phase))*rand.x*(1.-pow(1.-f,3.))*.48;
    p.y-=.28*f*f;
-   power*=mix(.65*(1.-smoothstep(.3,1.45,age)),1.-smoothstep(.15,1.,f),smoothstep(4.38,4.6,age));
+   power*=mix(.31*(1.-smoothstep(.3,1.45,age)),1.-smoothstep(.15,1.,f),smoothstep(4.38,4.6,age));
   }
  }
  p.xy=vec2(p.x*scale,p.y*scale+base);
@@ -85,14 +106,6 @@ void main(){
   vec2 a=abs(q);
   float beam=exp(-min(a.x,a.y)*90.)+.46*exp(-abs(a.x-a.y)*92.);
   f=(beam+exp(-13.*d)*1.6+3.*exp(-390.*d*d))*pow(1.-d,2.);
-  if(kind==6.)f+=.12*exp(-4.*d)*(1.-smoothstep(.5,1.,d));
- }
- if(kind==5.){
-  float angle=abs(mod(atan(q.x,-q.y)+.62831853,1.25663706)-.62831853);
-  float edge=d*(cos(angle)+2.73*sin(angle));
-  if(edge>1.)discard;
-  float plane=step(0.,sin(atan(q.x,-q.y)*5.));
-  f=.05+plane*.64+edge*.11+2.*smoothstep(.89,.99,edge)+exp(-70.*d*min(angle,.62832-angle))*2.;
  }
  gl_FragColor=vec4(col*f,1.);
 }`

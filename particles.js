@@ -76,13 +76,39 @@ function winterCloud(){
  }
  const invitation=fixed.length/9
  for(let i=0;i<1650;i++)add([signed()*.5,random(),0],random()<.4?ice:white,.25+random(),.0006+random()**8*.0035,4)
- add([0,1.047,0],gold,1,.146,5)
- add([0,1.047,0],gold,1,.4,6)
+ // Two tiny overlapping glints at the heart of the star.
+ add([0,1.047,0],pearl,1.65,.038,6)
+ add([0,1.047,0],gold,.4,.079,6)
  for(let i=0;i<340;i++)add([0,1.047,0],pearl,1.3,.003+random()*.005,7)
  // Thin all levels evenly when reducing GPU load.
  for(let i=detail.length-9;i>0;i-=9){
   const j=Math.floor(random()*(i/9+1))*9
   for(let k=0;k<9;k++){const tmp=detail[i+k];detail[i+k]=detail[j+k];detail[j+k]=tmp}
+ }
+ // Keep the tree's seeded distribution independent of the topper.
+ // Star coordinates are local. z selects the rim, spiral or escaping dust.
+ function tip(i){
+  const radius=i%2?.438:1,angle=i*PI/5
+  return [radius*sin(angle),radius*cos(angle)]
+ }
+ for(let i=0;i<2700;i++){
+  const j=i%10,a=tip(j),b=tip(j+1),u=random()
+  const x=a[0]*(1-u)+b[0]*u,y=a[1]*(1-u)+b[1]*u
+  const spark=random()**12
+  const fuzz=.035+.074*sin(PI*u)
+  add([x+fuzz*mist(),y+fuzz*mist(),0],random()<.31?pearl:gold,
+      .34+spark*2.3,.00195+.0032*spark,5)
+ }
+ // Encode the arm angle and its width separately from travel along it.
+ for(let i=0;i<3900;i++){
+  const a=(i%5)*tau/5,drift=mist()
+  const spark=random()**10
+  add([a,drift,1],random()<.19?white:gold,
+      .28+1.18*spark,.0019+.0023*spark,5)
+ }
+ for(let i=0;i<230;i++){
+  const [x,y]=tip(2*(i%5))
+  add([x+signed()*.14,y+signed()*.14,2],random()<.3?pearl:gold,.6,.002+random()*.002,5)
  }
  const array=new Float32Array(fixed.length+detail.length)
  array.set(fixed);array.set(detail,fixed.length)
