@@ -32,29 +32,34 @@ function resize(){
  u.scale.value=Math.min(.59,a*1.015)
  u.base.value=.49-u.scale.value*.535
  u.density.value=Math.pow(quality,-.8)
- cloud.geometry.setDrawRange(0,cloud.fixed+Math.floor(cloud.detail*quality))
+ updateParticles()
 }
-resize();addEventListener('resize',resize)
+function updateParticles(){
+ if(opened===null)cloud.geometry.setDrawRange(cloud.invitation,cloud.fixed-cloud.invitation)
+ else cloud.geometry.setDrawRange(0,cloud.fixed+Math.floor(cloud.detail*quality))
+}
 const start=performance.now()
-let opened=start,target=0,rotation=0,openingLetter=false,last=start,frames=0,check=start
+let opened=null,target=0,rotation=0,openingLetter=false,last=start,frames=0,check=start
+resize();addEventListener('resize',resize)
 function render(now){
  const dt=Math.min(.1,(now-last)/1000),u=uniforms
- last=now;u.time.value=(now-start)/1000;u.age.value=(now-opened)/1000
- $('header').style.opacity=Math.min(1,Math.max(0,(u.age.value-4.75)/1.25))
- u.turn.value=rotation+u.time.value*.055
+ last=now;u.time.value=(now-start)/1000
+ const age=u.age.value=opened===null?-1:Math.max(0,(now-opened)/1000)
+ $('header').style.opacity=Math.max(0,Math.min(1,(age-4.75)/1.25,(14-age)/2))
+ u.turn.value=rotation+age*.055
+ advanceStory(age)
  u.spread.value+=(target-u.spread.value)*(1-Math.exp(-dt*3))
  u.heart.value+=(Number(openingLetter)-u.heart.value)*(1-Math.exp(-dt*3.6))
- R.setRenderTarget(layer)
- R.render(scene,view)
- R.setRenderTarget(null)
- R.render(post,view)
  frames++
  if(now-check>2400){
-  if(frames*1000/(now-check)<29&&quality>.36&&!document.hidden){
+  if(age>2&&frames*1000/(now-check)<29&&quality>.36&&!document.hidden){
    quality=Math.max(.36,quality*.68);resize()
   }
   check=now;frames=0
  }
+ R.setRenderTarget(layer)
+ R.render(scene,view)
+ R.setRenderTarget(null)
+ R.render(post,view)
  requestAnimationFrame(render)
 }
-requestAnimationFrame(render)

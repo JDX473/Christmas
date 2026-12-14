@@ -33,12 +33,22 @@ void main(){
   power*=smoothstep(2.5,3.2,age-u*1.32)*(1.-smoothstep(.81,1.,u));
   power*=.38+1.6*smoothstep(-.14,.035,p.z+abs(p.x)*.63);
  }else if(k>4.){
-  power*=smoothstep(4.25,4.8,age)*(1.-spread)*(1.-heart);
+  float lift=smoothstep(.45,4.32,age);
+  float pulse=sin(t*1.9);
+  power*=(1.-spread)*(1.-heart);
+  p.y=mix((.5-base+.009*pulse)/scale,p.y,lift);
+  if(k<7.){
+   size*=mix(1.37+.065*pulse,1.,lift);
+   power*=1.+1.9*exp(-9.*(age-.39)*(age-.39))+2.4*exp(-15.*(age-4.45)*(age-4.45));
+  }
   if(k==7.){
    float f=clamp((age-4.5)/1.65,0.,1.);
+   float angle=phase+t*.25;
+   vec2 halo=vec2(sin(angle),.76*cos(angle))*(.108+.2*rand.x*rand.x);
+   p.xy+=halo*(1.+smoothstep(0.,1.3,age)*2.)*(1.-lift);
    p.xy+=vec2(sin(phase),cos(phase))*rand.x*(1.-pow(1.-f,3.))*.48;
    p.y-=.28*f*f;
-   power*=1.-smoothstep(.15,1.,f);
+   power*=mix(.65*(1.-smoothstep(.3,1.45,age)),1.-smoothstep(.15,1.,f),smoothstep(4.38,4.6,age));
   }
  }
  p.xy=vec2(p.x*scale,p.y*scale+base);
@@ -46,6 +56,7 @@ void main(){
   vec2 space=spin(t*.058+intro*3.+spread*1.5+TAU*rand.y)*vec2(sqrt(rand.x),0.);
   p.xy=mix(p.xy,space*vec2(aspect,1.)*.81+vec2(0.,.51),scatter);
   power=mix(power,.29*smoothstep(.48,.94,s),scatter);
+  power*=smoothstep(.18,1.22,age);
   float b=TAU*rand.y,d=rand.x<.65?1.-rand.x*.085:sqrt((rand.x-.65)/.35);
   float v=sin(b);
   vec2 shape=vec2(.265*v*v*v,.016*(13.*cos(b)-5.*cos(2.*b)-2.*cos(3.*b)-cos(4.*b)));
@@ -115,7 +126,7 @@ void main(){
   // Use fixed mip levels so water distortion doesn't smear the entire horizon.
   vec3 reflected=texture2DLodEXT(layer,p,1.2).rgb+.8*texture2DLodEXT(layer,p,3.5).rgb;
   vec3 mirror=reflected*(.23+1.6*pow(n,4.)+.15*ripple)*exp(-10.*y);
-  c+=mirror*smoothstep(0.,.009,y)*(1.-max(heart,spread));
+  c+=mirror*smoothstep(0.,.009,y)*(1.-max(heart,spread))*smoothstep(1.8,3.9,age);
  }
  c*=.86;
  vec3 mapped=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);

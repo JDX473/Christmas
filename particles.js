@@ -74,6 +74,7 @@ function winterCloud(){
   const size=random()
   add([t,mist()*width,mist()*width*1.8],random()<.22?pearl:gold,.24+size**6*2.3,.001+size**26*.008,3)
  }
+ const invitation=fixed.length/9
  for(let i=0;i<1650;i++)add([signed()*.5,random(),0],random()<.4?ice:white,.25+random(),.0006+random()**8*.0035,4)
  add([0,1.047,0],gold,1,.146,5)
  add([0,1.047,0],gold,1,.4,6)
@@ -88,5 +89,5 @@ function winterCloud(){
  const buffer=new THREE.InterleavedBuffer(array,9),geometry=new THREE.BufferGeometry()
  for(const [name,offset] of [['position',0],['tint',3],['params',6]])
   geometry.setAttribute(name,new THREE.InterleavedBufferAttribute(buffer,3,offset))
- return {geometry,fixed:fixed.length/9,detail:detail.length/9}
+ return {geometry,invitation,fixed:fixed.length/9,detail:detail.length/9}
 }
