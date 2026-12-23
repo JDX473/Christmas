@@ -6,7 +6,7 @@ const layer=new THREE.WebGLRenderTarget(1,1,{
  type:hdr?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:false,
  generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter
 })
-const uniforms={layer:{value:layer.texture}}
+const uniforms={layer:{value:layer.texture},mouth:{value:new THREE.Vector2(0,.5)}}
 for(const key of ['time','age','turn','spread','heart','unit','aspect','scale','base','density'])uniforms[key]={value:0}
 const cloud=winterCloud()
 const points=new THREE.Points(cloud.geometry,new THREE.ShaderMaterial({
@@ -17,6 +17,7 @@ points.frustumCulled=false
 scene.add(points)
 const screen=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
  uniforms,vertexShader:quadVertex,fragmentShader:finish,depthTest:false,depthWrite:false,
+ transparent:true,premultipliedAlpha:true,
  extensions:{shaderTextureLOD:true}
 }))
 screen.frustumCulled=false
@@ -40,15 +41,37 @@ function updateParticles(){
 }
 const start=performance.now()
 let opened=null,target=0,rotation=0,openingLetter=false,last=start,frames=0,check=start
+let spreadStart=0,spreadFrom=0
+function changeWorld(on){
+ spreadStart=performance.now()
+ spreadFrom=uniforms.spread.value
+ target=Number(on)
+}
 resize();addEventListener('resize',resize)
 function render(now){
- const dt=Math.min(.1,(now-last)/1000),u=uniforms
+ const elapsed=now-last,dt=Math.min(.1,elapsed/1000),u=uniforms
+ // A slow shader compile or a suspended tab must not skip the fountain.
+ if(opened!==null&&u.age.value<5.6)opened+=Math.max(0,elapsed-120)
  last=now;u.time.value=(now-start)/1000
- const age=u.age.value=opened===null?-1:Math.max(0,(now-opened)/1000)
- $('header').style.opacity=Math.max(0,Math.min(1,(age-4.75)/1.25,(14-age)/2))
+ // Keep the illuminated box in the framebuffer while the actual tree particles launch.
+ let overBox=false
+ if(opened===null||now-opened<1800){
+  overBox=gift.draw(now,dt)
+  if(opened===null){
+   if(!gift.ready(now)){
+    requestAnimationFrame(render)
+    return
+   }
+   begin(now)
+  }
+ }
+ const age=u.age.value=Math.max(0,(now-opened)/1000)
+ $('header').style.opacity=Math.max(0,Math.min(1,(age-5.65)/1.25,(14-age)/2,1-u.spread.value*4))
  u.turn.value=rotation+age*.055
+ const duration=target?3900:openingLetter?820:2000
+ const f=THREE.MathUtils.smoothstep((now-spreadStart)/duration,0,1)
+ u.spread.value=spreadFrom+(target-spreadFrom)*f
  advanceStory(age)
- u.spread.value+=(target-u.spread.value)*(1-Math.exp(-dt*3))
  u.heart.value+=(Number(openingLetter)-u.heart.value)*(1-Math.exp(-dt*3.6))
  frames++
  if(now-check>2400){
@@ -57,9 +80,14 @@ function render(now){
   }
   check=now;frames=0
  }
- R.setRenderTarget(layer)
- R.render(scene,view)
- R.setRenderTarget(null)
- R.render(post,view)
+ if(u.spread.value<1){
+  R.setRenderTarget(layer)
+  R.render(scene,view)
+  R.setRenderTarget(null)
+  R.autoClear=!overBox
+  R.render(post,view)
+  R.autoClear=true
+ }else R.clear()
+ solar.draw(dt)
  requestAnimationFrame(render)
 }

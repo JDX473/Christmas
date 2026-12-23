@@ -11,7 +11,7 @@ const letter=window.giftBook?.letter||{
 const dialog=$('dialog'),hint=$('#hint'),cameraBtn=$('#camera')
 $('h2').textContent=letter.to;$('p').textContent=letter.body;$('address').textContent=letter.from
 const menu=$('details'),offer=$('#offer'),music=$('#music')
-const touchHint='轻触星河，或左右拖动圣诞树'
+const touchHint='轻触圣诞树，打开属于我们的宇宙'
 let stage='waiting',hintTimeout,drag,asked=false
 function tell(text='',ms=4300){
  clearTimeout(hintTimeout)
@@ -38,22 +38,31 @@ function advanceStory(age){
   tell(touchHint)
  }
 }
-function begin(){
+function begin(now=performance.now()){
  memories.reset()
  if(active)stop()
- drag=null;target=rotation=0
+ drag=null;rotation=0
  uniforms.spread.value=uniforms.heart.value=0
- opened=check=performance.now();frames=0
+ changeWorld(false)
+ opened=check=now;frames=0
  setStage('opening')
+ canvas.tabIndex=0
  $('#invitation').inert=true
  tell()
  updateParticles()
 }
-$('#start').onclick=()=>{
- begin()
- if(!musicChosen&&!audio&&window.AudioContext)music.click()
+$('#replay').onclick=()=>{
+ if(active)stop()
+ opened=null
+ memories.reset()
+ setStage('waiting')
+ gift.reset()
+ $('header').style.opacity=0
+ canvas.tabIndex=-1
+ $('#invitation').inert=false
+ $('#start').focus({preventScroll:true})
+ tell()
 }
-$('#replay').onclick=begin
 $('#decline').onclick=()=>{setStage('explore');tell(touchHint)}
 $('#accept').onclick=()=>{setStage('explore');cameraBtn.click()}
 document.addEventListener('pointerdown',e=>{
@@ -61,16 +70,23 @@ document.addEventListener('pointerdown',e=>{
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&menu.open)menu.open=false
+ else if(e.key==='Escape'&&target&&!memories.busy())scatter(false)
+ if(e.target===canvas&&(e.key==='Enter'||e.key===' ')&&stage==='explore'){
+  e.preventDefault()
+  scatter(!target)
+ }
 })
 function scatter(on){
- if(openingLetter||memories.busy())return
- target=Number(on)
- if(active)tell(on?'轻轻握拳，让星星回到树上':'拇指和食指轻捏，看看星光里藏着什么')
+ if(openingLetter||memories.busy()||Number(on)===target)return
+ changeWorld(on)
+ memories.aim(null)
+ tell()
+ if(!on&&active)tell(instructions)
 }
 function reveal(){
  if(openingLetter||memories.busy())return
  tell();menu.open=false;menu.hidden=true
- target=0;openingLetter=true
+ changeWorld(false);openingLetter=true
  setTimeout(()=>dialog.showModal(),2100)
 }
 dialog.onclose=()=>{openingLetter=false;menu.hidden=false}
@@ -78,61 +94,75 @@ $('dialog button').onclick=()=>dialog.close()
 $('#love').onclick=reveal
 
 canvas.onpointerdown=e=>{
- if(openingLetter||memories.busy()||!e.isPrimary||stage==='waiting'||stage==='opening')return
+ if(openingLetter||memories.busy()||!e.isPrimary||opened===null||stage==='opening')return
  if(stage==='invite')setStage('explore')
  tell()
  canvas.setPointerCapture(e.pointerId)
- drag={start:e.clientX,y:e.clientY,angle:rotation,moved:false,star:memories.hit(e.clientX,e.clientY)}
+ drag={start:e.clientX,last:e.clientX,y:e.clientY,angle:rotation,moved:false,star:memories.hit(e.clientX,e.clientY)}
 }
 canvas.onpointermove=e=>{
  if(e.pointerType==='mouse')memories.hover(e.clientX,e.clientY)
  if(!drag||!e.isPrimary)return
  const dx=e.clientX-drag.start
  if(Math.hypot(dx,e.clientY-drag.y)>6)drag.moved=true
- if(drag.moved){rotation=drag.angle+dx*.012}
+ if(drag.moved){
+  if(target)solar.rotate((e.clientX-drag.last)*4/innerWidth)
+  else rotation=drag.angle+dx*.012
+  drag.last=e.clientX
+ }
 }
 canvas.onpointerup=e=>{
  if(!e.isPrimary)return
- if(drag&&!drag.moved){
+ if(drag&&!drag.moved&&uniforms.spread.value===target){
   if(drag.star>=0)memories.open(drag.star)
-  else scatter(!target)
+  else if(!memories.sun(e.clientX,e.clientY))scatter(!target)
  }
  drag=null
 }
 canvas.onpointercancel=()=>drag=null
+canvas.onpointerleave=()=>memories.hover(-100,-100)
 
-// Quiet, synthesized music-box accompaniment.
-let audio,loop,musicChosen=false
-function musicBox(){
- const notes=[7,12,12,14,12,11,9,null,9,14,14,16,14,12,11,null,7,16,16,17,16,14,12,9,7,7,9,14,11,12,null,null]
- notes.forEach((n,i)=>{
-  if(n===null)return
-  const t=audio.currentTime+i*.52
-  for(const harmonic of [1,2,3]){
-   const o=audio.createOscillator(),g=audio.createGain()
-   o.frequency.value=261.63*2**(n/12)*harmonic
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.065/harmonic**2,t+.016)
-   g.gain.exponentialRampToValueAtTime(.00001,t+2)
-   o.connect(g).connect(audio.destination);o.start(t);o.stop(t+2)
+// 音乐入口隐藏时不创建播放器，也不请求音频文件。
+if(!music.hidden)setupMusic()
+function setupMusic(){
+ const soundtrack=new Audio()
+ for(const file of [window.giftBook?.vocal,'2135.mp3'].filter(Boolean)){
+  const source=document.createElement('source')
+  source.src=file
+  source.type='audio/mpeg'
+  soundtrack.append(source)
+ }
+ soundtrack.loop=true
+ soundtrack.volume=.46
+ let musicChosen=false
+ $('#start').addEventListener('click',()=>{if(!musicChosen)music.click()})
+ music.onclick=async()=>{
+  musicChosen=true
+  if(!soundtrack.paused){soundtrack.pause();return}
+  try{await soundtrack.play()}
+  catch(err){
+   if(err.name!=='AbortError')tell('音乐暂时无法播放，轻触音符重试')
   }
- })
-}
-music.onclick=()=>{
- musicChosen=true
- if(audio){clearInterval(loop);audio.close();audio=null}
- else{audio=new AudioContext();musicBox();loop=setInterval(musicBox,16640)}
- $('#music').setAttribute('aria-pressed',String(!!audio))
+ }
+ function musicState(){
+  music.setAttribute('aria-pressed',String(!soundtrack.paused))
+  const vocal=soundtrack.currentSrc.endsWith('/2135-vocal.mp3')
+  music.title=(soundtrack.paused?'播放':'暂停')+'《那晚，21:35》'+(vocal?' · 绮萱 / DiffSinger AI 合成演唱':' · 纯音乐')
+ }
+ soundtrack.onloadedmetadata=soundtrack.onplay=soundtrack.onpause=musicState
+ musicState()
 }
 
 const video=document.createElement('video')
 video.muted=true;video.playsInline=true
 let active=false,session=0,tracker,priorX,pose='',since=0,latched=false,lastSeen=0
 const instructions='试着向星星张开手掌'
+let swipeStart=null,swipeUntil=0
 function gesture(hand,now){
- if(memories.busy())return
+ if(memories.busy()&&document.body.dataset.memory!=='album'){swipeStart=null;return}
  if(!hand){
   memories.aim(null)
-  priorX=null
+  priorX=null;swipeStart=null
   if(now-lastSeen>200){pose='';latched=false}
   return
  }
@@ -143,20 +173,40 @@ function gesture(hand,now){
  const next=dist(4,8)<palm*.32&&extended>=1?'pinch':extended===4?'open':extended===0?'closed':'rotate'
  const aimed=memories.aim(hand,next)
  if(next!==pose){pose=next;since=now;latched=false;priorX=null}
+ // A deliberate horizontal swipe changes one photo. Reset before accepting another.
+ if(memories.busy()&&next==='open'){
+  if(now<swipeUntil)return
+  const x=hand[9].x
+  if(!swipeStart||now-swipeStart.time>670)swipeStart={x,time:now}
+  if(Math.abs(x-swipeStart.x)>.22){
+   memories.turn(Math.sign(x-swipeStart.x))
+   swipeStart=null;swipeUntil=now+700
+  }
+  return
+ }
+ swipeStart=null
  if(now-since<300||openingLetter)return
+ if(memories.busy()){
+  if(next==='closed'&&!latched){latched=true;memories.close()}
+  return
+ }
  if(!latched){
   if(next==='pinch'){
    if(aimed>=0)memories.open(aimed)
-   else reveal()
+   else if(!target)reveal()
   }
   if(next==='open')scatter(true)
   if(next==='closed')scatter(false)
   latched=true
  }
- if(!target&&next==='rotate'&&priorX!=null&&aimed<0)rotation+=(priorX-hand[9].x)*6
+ if(next==='rotate'&&priorX!=null&&aimed<0){
+  const delta=(priorX-hand[9].x)*6
+  if(target)solar.rotate(delta)
+  else rotation+=delta
+ }
  priorX=hand[9].x
 }
-function stop(message=touchHint){
+function stop(message=target?'轻触行星探索，轻触星空返回':touchHint){
  memories.aim(null)
  active=false;session++
  video.srcObject?.getTracks().forEach(track=>track.stop())
@@ -191,7 +241,7 @@ cameraBtn.onclick=async()=>{
   const files=await FilesetResolver.forVisionTasks('./vendor')
   const model=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'./vendor/hand_landmarker.task'},runningMode:'VIDEO',numHands:1})
   if(id!==session){model.close();return}
-  tracker=model;tell(instructions,6000)
+  tracker=model;tell(target?'指向行星后轻捏，握拳返回圣诞树':instructions,6000)
   let frame=-1
   function sample(){
    if(id!==session)return

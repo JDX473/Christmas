@@ -1,70 +1,109 @@
 const memories=(()=>{
  const book=window.giftBook
- if(!book)return {tick(){},reset(){},busy:()=>false,hit:()=>-1,hover(){},aim:()=>-1}
  const stars=$('#stars'),album=$('#album'),frame=$('#frame'),photo=$('#picture')
  const finale=$('#finale'),dust=$('#dust'),ctx=dust.getContext('2d'),finger=$('#fingertip')
- const locations=[[-.12,.73],[.16,.63],[-.22,.51],[.205,.41],[-.30,.29],[.31,.19],[-.1,.11]]
- const visited=new Set(),nodes=book.groups.map(([title],i)=>{
+ const planets=solar.bodies.slice(0,7)
+ const viewed=planets.map(()=>new Set())
+ const visited=new Set(),nodes=planets.map(({name},i)=>{
   const button=document.createElement('button')
   button.className='memory'
-  button.style.setProperty('--delay',(-.64*i)+'s')
-  button.setAttribute('aria-label','记忆星辰 '+(i+1))
+  const title=book?.groups[i]?.[0]
+  button.textContent=name
+  button.setAttribute('aria-label',title?name+' · '+title:name)
+  button.onfocus=()=>focus(i)
+  button.onblur=()=>focus(-1)
   button.onclick=()=>open(i)
   stars.append(button)
   return button
  })
  const points=[]
- let mode='',group=0,page=0,readyAt=0,focused=-1,locked=-1,firstHint=false,completed=false
- let startX=null,epoch=0,focusTime=0
+ let mode='',group=0,page=0,flyStart=0,focused=-1,locked=-1,firstHint=false,completed=false
+ let startX=null,epoch=0,focusTime=0,keyboardEntry=false
+ // Only completed orbit indices stay on this device. Private browsing may disable storage.
+ const progressKey='christmas.orbits.v1'
+ if(book){
+  try{
+   const saved=JSON.parse(localStorage.getItem(progressKey)||'[]')
+   nodes.forEach((node,i)=>{
+    if(Array.isArray(saved)&&saved.includes(i)){
+     visited.add(i)
+     node.classList.add('seen')
+    }
+   })
+   completed=visited.size===nodes.length
+  }catch{}
+ }
  function reset(){
-  readyAt=0;firstHint=false;completed=false;visited.clear()
-  for(const n of nodes)n.classList.remove('seen','suggest')
+  firstHint=false
+  solar.reset()
+  for(const i of visited)solar.mark(i)
+  stars.hidden=true
   focus(-1)
  }
  function visible(){
-  return stage==='explore'&&!openingLetter&&!target&&uniforms.spread.value<.12&&!menu.open&&!mode
+  return stage==='explore'&&!openingLetter&&target&&uniforms.spread.value===1&&!menu.open&&!mode
  }
  function position(){
-  const h=innerHeight,scale=uniforms.scale.value*h
-  locations.forEach(([x,y],i)=>{
-   const sway=Math.sin(uniforms.turn.value*1.7+i*2.6)
-   const px=innerWidth/2+(x+.038*sway)*scale,py=h*(1-uniforms.base.value)-scale*(y+.018*sway)
-   points[i]=[px,py]
-   nodes[i].style.transform='translate3d('+px+'px,'+py+'px,0) translate(-50%,-50%)'
+  planets.forEach(({center,u},i)=>{
+   const {x,y}=center,r=u.radius.value
+   points[i]=[x,y,r]
+   const n=nodes[i]
+   n.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)'
+   n.style.setProperty('--label',(y+r>innerHeight-84?-1:1)*(r+20)+'px')
   })
  }
- function tick(age){
+ function tick(){
   if(mode){
    if(mode==='album')drawDust()
+   if(mode==='flight'||mode==='return'){
+    const f=(performance.now()-flyStart)/(mode==='flight'?1090:650)
+    const eased=THREE.MathUtils.smoothstep(f,0,1)
+    solar.fly(group,mode==='flight'?eased:1-eased)
+   }
    return
   }
   stars.hidden=!visible()
-  if(stars.hidden){finger.hidden=true;return}
-  position()
-  if(!readyAt)readyAt=age
-  if(!visited.size&&age-readyAt>8){
-   nodes[0].classList.add('suggest')
-   if(age-readyAt>15&&!firstHint&&!hint.classList.contains('show')){
-    firstHint=true
-    tell('有些星星，藏着只有我们知道的秘密。',5500)
-   }
+  if(stars.hidden){
+   finger.hidden=true
+   if(focused>=0)focus(-1)
+   if(!target)firstHint=false
+   return
   }
-  if(focused>=0&&performance.now()-focusTime>1200)focus(-1)
+  position()
+  if(!firstHint){
+   firstHint=true
+   tell(completed?'轻触太阳，重温我们的星光':active?'指向行星后轻捏，握拳返回圣诞树':
+    book?'轻触行星，翻开回忆 · 轻触星空返回':'拖动旋转行星 · 轻触星空返回',5900)
+  }
+  if(focused>=0&&performance.now()-focusTime>1800&&!nodes[focused].matches(':focus-visible'))focus(-1)
  }
- function hit(x,y,radius=26){
+ function hit(x,y,pad=8){
   if(!visible()||stars.hidden)return -1
-  let best=-1
-  points.forEach(([a,b],i)=>{
-   const d=Math.hypot(a-x,b-y)
-   if(d<radius){best=i;radius=d}
+  let best=-1,min=Infinity
+  planets.forEach(({center,u},i)=>{
+   const r=u.radius.value,d=Math.hypot(center.x-x,center.y-y)
+   if(d<Math.max(26,r+pad)&&d<min){best=i;min=d}
   })
   return best
+ }
+ function sun(x,y){
+  const b=solar.bodies[7]
+  if(!visible()||Math.hypot(b.center.x-x,b.center.y-y)>b.u.radius.value)return false
+  if(completed){
+   keyboardEntry=false
+   tell();menu.hidden=true;stars.inert=true;celebrate()
+  }else if(book){
+   tell('还有 '+(nodes.length-visited.size)+' 颗行星，藏着我们的回忆')
+  }else tell('轻触星空，回到圣诞树')
+  return true
  }
  function focus(n){
   focusTime=performance.now()
   if(n===focused)return
   nodes[focused]?.classList.remove('focus')
   nodes[n]?.classList.add('focus')
+  solar.focus(n)
+  canvas.style.cursor=n<0?'':'pointer'
   focused=n
  }
  function aim(hand,pose){
@@ -74,27 +113,29 @@ const memories=(()=>{
   const x=(1-hand[8].x)*innerWidth,y=hand[8].y*innerHeight
   finger.hidden=pose!=='rotate'&&pose!=='pinch'
   finger.style.transform='translate('+x+'px,'+y+'px)'
-  if(pose!=='pinch'||locked<0)locked=finger.hidden?-1:hit(x,y,45)
+  if(pose!=='pinch'||locked<0)locked=finger.hidden?-1:hit(x,y,24)
   focus(locked)
   return locked
  }
  function open(i){
   if(!visible()||!points[i])return
+  if(!book?.groups[i]){focus(i);tell(planets[i].name);return}
+  keyboardEntry=nodes[i].matches(':focus-visible')
   stars.inert=true
+  flyStart=performance.now()
+  solar.fly(i,0)
   mode='flight';group=i;drag=null;tell();focus(i)
   finger.hidden=true;menu.hidden=true;locked=-1
-  nodes[0].classList.remove('suggest')
   document.body.dataset.memory='flight'
-  nodes[i].classList.add('chosen')
+
   setTimeout(()=>{
-   nodes[i].style.transform='translate3d(50vw,47vh,0) translate(-50%,-50%) scale(2)'
-  },280)
-  setTimeout(()=>{
-   mode='album';stars.hidden=true;nodes[i].classList.remove('chosen');focus(-1)
+   solar.fly(i,1)
+   mode='album';stars.hidden=true;focus(-1)
    document.body.dataset.memory='album'
    album.hidden=false
    $('#chapter').textContent=book.groups[i][0]
-   show(0);$('#back').focus({preventScroll:true})
+   const unread=book.groups[i][1].findIndex(id=>!viewed[i].has(id))
+   show(Math.max(0,unread));$('#back').focus({preventScroll:true})
   },1120)
  }
  function show(index){
@@ -122,6 +163,7 @@ const memories=(()=>{
    if(token!==epoch)return
    fit()
    photo.style.opacity=1
+   viewed[group].add(id)
    photo.animate([{opacity:0,filter:'blur(9px) brightness(1.7)'},{opacity:1,filter:'none'}],{duration:850})
    $('#words').animate([{opacity:0,offset:0},{opacity:0,offset:.5},{opacity:1}],{duration:1350})
   }
@@ -210,24 +252,33 @@ const memories=(()=>{
  }
  function close(){
   if(mode!=='album')return
-  visited.add(group);nodes[group].classList.add('seen')
+  if(viewed[group].size===book.groups[group][1].length){
+   visited.add(group)
+   nodes[group].classList.add('seen')
+   solar.mark(group)
+   try{localStorage.setItem(progressKey,JSON.stringify([...visited]))}catch{}
+  }
+  flyStart=performance.now()
   mode='return';epoch++;startX=null
   document.body.dataset.memory='return'
-  position();stars.hidden=false
+  stars.hidden=false
   const [x,y]=points[group]
   album.animate([{opacity:1},{opacity:0,transform:'translate('+(x-innerWidth/2)+'px,'+(y-innerHeight/2)+'px) scale(.06)',filter:'blur(6px)'}],{duration:650,fill:'forwards'}).onfinish=e=>{
    album.hidden=true;e.target.cancel()
+   solar.fly(-1,0)
    if(visited.size===nodes.length&&!completed)celebrate()
    else finish()
   }
  }
  function finish(){
+  solar.finale(false)
   stars.inert=false
   mode='';delete document.body.dataset.memory
   menu.hidden=false;latched=true;priorX=null;focus(-1)
-  nodes[group].focus({preventScroll:true})
+  if(keyboardEntry&&!stars.hidden)nodes[group].focus({preventScroll:true})
  }
  function celebrate(){
+  solar.finale(true)
   mode='finale';completed=true;finale.hidden=false
   document.body.dataset.memory='finale'
   const path=finale.querySelector('path'),length=path.getTotalLength()
@@ -274,5 +325,6 @@ const memories=(()=>{
    if(e.key==='ArrowRight')show(page+1)
   }else if(mode==='finale'&&e.key==='Escape'){finale.hidden=true;finish()}
  })
- return {tick,hit,open,aim,reset,hover:(x,y)=>focus(hit(x,y,36)),busy:()=>!!mode}
+ return {tick,hit,open,aim,reset,sun,close,turn:step=>show(page+step),
+  hover:(x,y)=>focus(hit(x,y,9)),busy:()=>!!mode}
 })()

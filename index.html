@@ -2,22 +2,23 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Merry Christmas, My Love · 给你的圣诞树</title>
+<title>A Gift for You · 给你的圣诞礼物</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="memories.css">
+<link rel="stylesheet" href="style.css?v=kitten-3">
+<link rel="stylesheet" href="memories.css?v=giftbox-1">
 <body data-stage="waiting">
-<canvas id="tree" aria-label="拖动旋转圣诞树，轻点切换星海"></canvas>
+<div id="snowfield" aria-hidden="true"></div>
+<canvas id="tree" aria-label="拖动旋转，轻触圣诞树展开行星，轻触空白返回" tabindex="-1"></canvas>
 <section id="invitation">
- <h1>A Christmas Gift <em>for You</em></h1>
- <div>有一份礼物，等你亲手点亮</div>
- <button id="start">轻触星星，开启奇遇</button>
+ <h1>A Gift for You</h1>
+ <div>我们的第一个圣诞节</div>
+ <button id="start">轻触礼盒，或拉开蝴蝶结</button>
 </section>
 <header>Merry Christmas,<small>MY LOVE</small></header>
 <div id="stars" hidden></div>
 <div id="fingertip" hidden></div>
 <section id="album" hidden role="dialog" aria-modal="true" aria-labelledby="chapter">
- <button id="back" aria-label="返回圣诞树">×</button>
+ <button id="back" aria-label="返回行星">×</button>
  <div id="chapter"></div>
  <div id="frame"><canvas id="dust"></canvas><img id="picture" alt=""></div>
  <div id="words" aria-live="polite"></div>
@@ -33,7 +34,7 @@
  <div id="days"></div><button id="read">拆开信封</button>
 </section>
 <aside>
-<button id="music" aria-label="音乐" title="音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V6l11-2v11M9 10l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/><path class="mute" d="M3 3l18 18"/></svg></button>
+<button id="music" hidden aria-label="音乐" title="音乐" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 17V6l11-2v11M9 10l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/><path class="mute" d="M3 3l18 18"/></svg></button>
 <details hidden>
  <summary aria-label="更多选项" title="更多选项">•••</summary>
  <div class="menu">
@@ -51,10 +52,13 @@
 <div id="hint" role="status"></div>
 <dialog><button aria-label="关闭信件">×</button><b>✧</b><h2></h2><p></p><address></address></dialog>
 <script src="vendor/three.min.js"></script>
-<script src="particles.js"></script>
-<script src="shaders.js"></script>
-<script src="scene.js"></script>
+<script src="particles.js?v=giftbox-1"></script>
+<script src="shaders.js?v=kitten-3"></script>
+<script src="scene.js?v=kitten-3"></script>
+<script src="plush.js?v=2"></script>
+<script src="gift.js?v=plush-2"></script>
+<script src="solar.js?v=giftbox-1"></script>
 <script src="private/book.js"></script>
-<script src="memories.js"></script>
-<script src="app.js"></script>
+<script src="memories.js?v=giftbox-1"></script>
+<script src="app.js?v=kitten-2"></script>
 </body></html>

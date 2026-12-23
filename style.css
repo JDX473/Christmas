@@ -24,14 +24,17 @@ svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:ro
 button:hover,button[aria-pressed=true]{color:#fff6d4;filter:drop-shadow(0 0 6px #ffc35d)}
 [aria-pressed=true] .mute{display:none}
 #invitation,#offer,#hint{position:fixed;inset-inline:0;text-align:center;text-shadow:0 2px 8px #020611;letter-spacing:.19em;font:15px Georgia,"Songti SC",SimSun,serif}
-#invitation{inset:0;pointer-events:none;transition:opacity .65s}
+#snowfield{position:fixed;inset:0;background:linear-gradient(transparent 73%,#0207168c 86%,#020613e6),url(snowfield.png) center / max(100%,150vh) 100%;transition:opacity .95s;pointer-events:none}
+body:not([data-stage=waiting]):not([data-stage=unwrapping]) #snowfield{opacity:0;transition:opacity 1.2s .65s}
+#invitation{inset:0;pointer-events:none;transition:opacity .45s}
 [data-stage=waiting] canvas{cursor:default}
-h1{position:absolute;top:30%;transform:translateY(-100%);width:100%;margin:0;font:clamp(38px,min(9vh,12vw),108px)/1.16 Vibes,cursive;letter-spacing:0;color:#ffedc9;text-shadow:0 0 26px #ffbb594d}
-em{font-style:normal}
-@media(max-width:650px){h1{font-size:min(10.2vw,8vh)}}
-#invitation div{position:absolute;top:32%;width:100%;color:#f5dfbe}
-#start{position:absolute;top:41%;height:27%;left:50%;transform:translateX(-50%);align-items:flex-end;pointer-events:auto;width:min(72vw,270px);padding-bottom:1vh;font-size:13px;letter-spacing:.24em;animation:breathe 3.6s ease-in-out infinite}
-#start:after{content:"✧";position:absolute;top:103%;font-size:17px}
+h1{position:absolute;bottom:80%;width:100%;margin:0;font:min(9.4vh,15vw)/1.1 Vibes,cursive;letter-spacing:0;color:#ffedc9;text-shadow:0 0 26px #ffbb594d}
+#invitation div{position:absolute;top:21%;width:100%;display:flex;justify-content:center;align-items:center;gap:16px;color:#f5dfbe;font-size:clamp(12px,1.75vh,17px);letter-spacing:.32em}
+#invitation div:before,#invitation div:after{content:"";height:1px;width:min(12vw,62px);background:linear-gradient(90deg,transparent,#eac179b0)}
+#invitation div:after{transform:scaleX(-1)}
+#start{position:absolute;top:26%;bottom:max(6%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);align-items:flex-end;pointer-events:auto;width:min(92vw,62vh);padding-bottom:2vh;font-size:clamp(12px,1.7vh,16px);letter-spacing:.2em;animation:breathe 3.6s ease-in-out infinite;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#start:after{content:"✧";position:absolute;bottom:6vh;font-size:20px}
+#start:focus-visible{outline:1px solid #ffdf9f90;border-radius:24px}
 @keyframes breathe{50%{opacity:.55}}
 body:not([data-stage=waiting]) #invitation{opacity:0}
 body:not([data-stage=waiting]) #start{pointer-events:none}
@@ -53,11 +56,11 @@ address{text-align:right}
 @media(max-width:650px){
  aside{top:max(8px,env(safe-area-inset-top));right:10px;gap:0}
  header{top:6%}
- #invitation div,#offer{font-size:14px}
+ #offer{font-size:14px}
 }
 @media(max-height:570px){
  header{top:1%}
  #offer{bottom:1%;font-size:13px;line-height:1.2}
  #offer button{min-height:34px}
- #start{top:42%;height:31%}
+ #start{bottom:2%}
 }
