@@ -1,0 +1,112 @@
+#walk {
+  position:fixed; inset:0; z-index:100; overflow:hidden;
+  background:#020921; color:#fff2d9; text-align:center;
+  font-family:"Songti SC","STSong","SimSun",Georgia,serif;
+  transition:opacity 1.15s ease;
+}
+.walk-scene {
+  position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  width:max(100%,151vh); height:100%; pointer-events:none;
+}
+.walk-scene img {display:block; width:100%; height:100%}
+.walk-scene::after {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse 44% 43% at 50% 33%,#354f832f,transparent),
+             radial-gradient(ellipse 62% 14% at 50% 105%,#01072099,transparent);
+}
+@media (min-aspect-ratio:2/1) {
+  .walk-scene {height:min(115%,50vw)}
+}
+@media (max-aspect-ratio:2/3) {
+  .walk-scene {width:max(100%,45vh)}
+}
+#winter-night {position:absolute; pointer-events:none}
+.walk-copy {
+  position:absolute; width:100%; top:31%; transform:translateY(-50%);
+  text-shadow:0 2px 10px #050d25;
+}
+.walk-title {
+  font:clamp(46px,min(11.6vh,16.2vw),124px)/1.1 Vibes,cursive;
+  color:#ffebc5; text-shadow:0 0 12px #ffc26838,0 0 46px #f49d3644;
+}
+.walk-ornament {
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  color:#f1cb8e; margin:clamp(7px,1.55vh,18px) 0 clamp(17px,3.7vh,46px);
+}
+.walk-ornament svg {
+  width:clamp(112px,18vh,166px); height:auto; fill:currentColor;
+  stroke:none; filter:drop-shadow(0 0 5px #ffba5852);
+}
+.walk-ornament::before,.walk-ornament::after {
+  content:""; width:min(11vw,78px); height:1px;
+  background:linear-gradient(90deg,transparent,#f7cf8980);
+}
+.walk-ornament::after {transform:scaleX(-1)}
+#walk-question,.walk-welcome {
+  display:block; font-size:clamp(16px,min(5.1vw,3.26vh),32px);
+  line-height:1.65; letter-spacing:.12em; padding-left:.55em; text-wrap:balance;
+}
+#walk-form {transition:opacity .45s,transform .55s}
+.walk-line {
+  position:relative; display:flex; align-items:center;
+  margin:clamp(20px,4vh,44px) auto 0; width:min(78vw,clamp(312px,46vh,415px));
+  height:clamp(54px,7.6vh,66px); border-radius:50px;
+  background:linear-gradient(115deg,#243453bf,#101a36e6);
+  border:1px solid #eeca8c88;
+  box-shadow:inset 0 0 16px #fff4d509,0 8px 32px #01051e42;
+  transition:border-color .35s,box-shadow .35s;
+}
+.walk-line:focus-within {
+  border-color:#ffe1ab; box-shadow:0 0 24px #ffc56624,inset 0 0 18px #ffedc10c;
+}
+#walk-answer {
+  background:none; color:#fff4dd; caret-color:#fbd495;
+  font:inherit; font-size:clamp(17px,2.35vh,21px); letter-spacing:.14em;
+  border:0; padding:0 14px 0 28px; width:calc(100% - 58px);
+  height:100%; outline:none;
+}
+#walk-answer::placeholder {color:#d4d8e4bd; font-size:.9em; letter-spacing:.14em}
+.walk-line button {
+  position:absolute; right:5px; height:calc(100% - 10px); aspect-ratio:1;
+  border-radius:50%; color:#49331e; background:linear-gradient(145deg,#fff3d7,#eebc72);
+  box-shadow:0 0 18px #ffbd5333,inset 0 1px 1px #fff9ee;
+  transition:box-shadow .3s,opacity .3s;
+}
+.walk-line button svg {width:23px; height:23px; stroke-width:1.65; transition:transform .3s}
+.walk-line button:hover {box-shadow:0 0 24px #ffbd5377}
+.walk-line button:hover svg {transform:translateX(2px)}
+.walk-line button:disabled {opacity:.55}
+#walk-message {
+  position:absolute; width:100%; margin:12px 0; color:#ffdda9;
+  font-size:15px; letter-spacing:.08em;
+}
+.walk-welcome {
+  position:absolute; inset:auto 0 15%; opacity:0;
+  transform:translateY(10px); transition:opacity .7s .35s,transform 1s .3s;
+  color:#ffe8ba; text-shadow:0 0 22px #ffc77885;
+}
+#walk.lit #walk-form {opacity:0; transform:translateY(-12px); pointer-events:none}
+#walk.lit .walk-welcome {opacity:1; transform:none}
+#walk.leaving {opacity:0}
+@media (max-width:540px) {
+  .walk-copy {top:32%}
+  #walk-question {letter-spacing:.065em}
+  .walk-ornament {margin:1.8vh 0 4.1vh}
+  .walk-line {height:56px}
+  #walk-answer {font-size:18px}
+}
+@media (max-height:540px) {
+  .walk-copy {top:32%}
+  .walk-title {font-size:10.4vh}
+  .walk-ornament {margin:0 0 1.6vh}
+  .walk-ornament svg {width:88px}
+  .walk-line {margin-top:2.5vh; height:46px}
+  #walk-message {margin-top:5px; font-size:13px}
+}
+@media (max-height:350px) {
+  .walk-ornament {display:none}
+  .walk-title {margin-bottom:6px}
+}
+@media (prefers-reduced-motion:reduce) {
+  #walk,#walk * {transition:none!important}
+}
