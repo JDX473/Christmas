@@ -6,6 +6,11 @@ body:before{content:"";position:fixed;inset:0;background:linear-gradient(transpa
 @media(max-aspect-ratio:1/1){body:before{background-size:100% 100%,max(165%,123vh) 89%;background-position:center,59% top}}
 #tree{cursor:grab}
 #tree:active{cursor:grabbing}
+#tree.over-home{cursor:pointer}
+[data-stage=approach] #tree{cursor:default;pointer-events:none}
+[data-stage=approach] header{opacity:0!important;transition:opacity .32s}
+#fingertip.at-home svg{transform:translate(49%,43%) scale(.64)}
+#fingertip.at-home.aiming::before{display:none}
 header{position:fixed;text-align:center;width:100%;pointer-events:none}
 header{opacity:0;top:2.7%;font:min(6.7vh,11vw) / 1.1 Vibes,cursive;color:#ffebbd;text-shadow:0 0 20px #ffb24f66,0 0 4px #ffdc7933}
 header small{display:flex;align-items:center;justify-content:center;gap:18px;font:clamp(11px,1.65vh,18px) Georgia;letter-spacing:.55em;margin:.3em 0 0 .55em;color:#ecc686}

@@ -10,7 +10,37 @@ body[data-memory] .memory{opacity:0}
 body[data-memory=finale] .memory{opacity:1;translate:none;font-size:0}
 [data-memory=finale] .memory:before{content:"";width:23px;height:28px;background:currentColor;filter:drop-shadow(0 0 5px #ffb43d);clip-path:polygon(50% 0,55% 36%,62% 44%,100% 50%,62% 55%,55% 64%,50% 100%,44% 64%,37% 55%,0 50%,37% 44%,44% 36%)}
 #back:focus:not(:focus-visible),#read:focus:not(:focus-visible){outline:none}
-#fingertip{inset:-5px auto auto -5px;width:10px;height:10px;background:#fff4c6;box-shadow:0 0 10px #ffbc52;border-radius:50%}
+body.paw-active #back:focus:not(.paw-target){outline:none}
+#fingertip{
+ inset:0 auto auto 0;z-index:20;width:clamp(52px,7.4vh,72px);aspect-ratio:1;
+ translate:-50% -50%;will-change:transform;
+ filter:drop-shadow(0 2px 3px #2310299c) drop-shadow(0 0 6px #ffbf7066);
+}
+#fingertip svg{width:100%;display:block;overflow:visible;stroke:none}
+.paw-print{transform-origin:center;transform:rotate(-9deg);transition:transform .16s}
+.paw-ring{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--hold,0));opacity:0}
+#fingertip[data-pose=pinch] .paw-ring{opacity:1}
+#fingertip[data-pose=pinch] .paw-print,#fingertip[data-pose=closed] .paw-print{transform:scale(.79)}
+#fingertip[data-pose=open] .paw-print{transform:rotate(0deg) scale(1.05)}
+#fingertip.aiming{filter:drop-shadow(0 2px 3px #2310299c) drop-shadow(0 0 10px #ffd67c)}
+#fingertip.aiming::before{content:"";position:absolute;inset:3%;border:1px solid #ffdf99a8;border-radius:50%}
+body.paw-active,body.paw-active *{cursor:none!important}
+body.paw-active .paw-target{color:#fff9e7!important;filter:drop-shadow(0 0 5px #ffbd64);outline:1px solid #ffdb8cab;border-radius:18px}
+body[data-memory=album].paw-active #hint{
+ visibility:visible;top:max(10px,env(safe-area-inset-top));bottom:auto;inset-inline:56px;
+ text-shadow:0 1px 6px #030819;background:radial-gradient(ellipse,#020617eb,transparent 75%);
+ font-size:clamp(11px,2.8vw,13px);letter-spacing:.04em;z-index:2;
+}
+body[data-memory=album] #fingertip[data-pose=open]{opacity:.78}
+@media(max-width:385px){
+ body[data-memory=album].paw-active #hint{inset-inline:56px 10px;padding-inline:0}
+}
+#pages .flipped{animation:paw-flip .48s ease-out}
+@keyframes paw-flip{from{transform:scale(1.5);filter:drop-shadow(0 0 9px #ffbf51)}}
+@media(prefers-reduced-motion:reduce){
+ #fingertip,.paw-print{transition:none}
+ #pages .flipped{animation:none}
+}
 #album,#finale{position:fixed;inset:0;font:16px/1.7 Georgia,"Songti SC",SimSun,serif;text-align:center;color:#fff0d0}
 #album{background:#02081769;display:flex;flex-direction:column;align-items:center;justify-content:safe center;animation:appear .6s both;overflow:clip}
 #back{position:fixed;left:16px;top:max(12px,env(safe-area-inset-top));width:44px;height:44px;font-size:26px;z-index:1}

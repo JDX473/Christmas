@@ -1,0 +1,14 @@
+{
+  "name": "encounter-character-tools",
+  "private": true,
+  "description": "Offline Blender export processing for Encounter",
+  "dependencies": {
+    "@gltf-transform/core": "4.2.1",
+    "@gltf-transform/extensions": "4.2.1",
+    "@gltf-transform/functions": "4.2.1",
+    "esbuild": "0.25.12",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "0.23.0",
+    "three": "0.160.0"
+  }
+}

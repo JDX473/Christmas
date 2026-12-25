@@ -1,5 +1,6 @@
 const shared=`
 uniform float time,age,turn,spread,heart,unit,aspect,scale,base,density;
+uniform vec2 approach;
 const float TAU=6.2831853;
 `
 const snowVertex=shared+`
@@ -138,6 +139,11 @@ void main(){
   p.xy=vec2((position.x+.018*sin(phase+t*.27))*aspect,fract(position.y-t*(.004+s*.024)));
   power*=.6*(1.-spread);
  }
+ if(approach.x>1.&&k!=4.){
+  p.xy=(p.xy-vec2(0.,base))*approach.x+vec2(0.,base+approach.y);
+  size*=sqrt(approach.x);
+  power/=approach.x;
+ }
  gl_Position=vec4(p.x*2./aspect,p.y*2.-1.,0.,1.);
  float width=size*unit*(k==4.?1.:scale);
  gl_PointSize=max(1.15,width);
@@ -176,14 +182,15 @@ vec3 lightAt(vec2 p){
 }
 void main(){
  vec2 p=st;
- float y=base-p.y;
+ float horizon=base+approach.y;
+ float y=horizon-p.y;
  vec3 c=lightAt(p);
  if(y>0.){
   float wave=st.y*unit+.65*sin(st.x*aspect*83.+time*1.3);
   vec2 cell=vec2(st.x*aspect*157.+wave,wave);
   float n=mix(noise(floor(cell)),noise(floor(cell)+vec2(1.,0.)),smoothstep(.0,1.,fract(cell.x)));
   float ripple=sin(770.*y+sin(st.x*aspect*52.+time)*1.75+time*1.3);
-  p.y=base+.025+y*.97+(n-.5)*.09+.017*ripple;
+  p.y=horizon+.025+y*.97+(n-.5)*.09+.017*ripple;
   p.x+=(n-.5)*(.012+.15*y)/aspect;
   // Use fixed mip levels so water distortion doesn't smear the entire horizon.
   vec3 reflected=texture2DLodEXT(layer,p,1.2).rgb+.8*texture2DLodEXT(layer,p,3.5).rgb;

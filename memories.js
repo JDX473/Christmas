@@ -1,7 +1,7 @@
 const memories=(()=>{
  const book=window.giftBook
  const stars=$('#stars'),album=$('#album'),frame=$('#frame'),photo=$('#picture')
- const finale=$('#finale'),dust=$('#dust'),ctx=dust.getContext('2d'),finger=$('#fingertip')
+ const finale=$('#finale'),dust=$('#dust'),ctx=dust.getContext('2d')
  const planets=solar.bodies.slice(0,7)
  const viewed=planets.map(()=>new Set())
  const visited=new Set(),nodes=planets.map(({name},i)=>{
@@ -17,7 +17,7 @@ const memories=(()=>{
   return button
  })
  const points=[]
- let mode='',group=0,page=0,flyStart=0,focused=-1,locked=-1,firstHint=false,completed=false
+ let mode='',group=0,page=0,flyStart=0,focused=-1,firstHint=false,completed=false
  let startX=null,epoch=0,focusTime=0,keyboardEntry=false
  // Only completed orbit indices stay on this device. Private browsing may disable storage.
  const progressKey='christmas.orbits.v1'
@@ -64,7 +64,6 @@ const memories=(()=>{
   }
   stars.hidden=!visible()
   if(stars.hidden){
-   finger.hidden=true
    if(focused>=0)focus(-1)
    if(!target)firstHint=false
    return
@@ -72,7 +71,7 @@ const memories=(()=>{
   position()
   if(!firstHint){
    firstHint=true
-   tell(completed?'轻触太阳，重温我们的星光':active?'指向行星后轻捏，握拳返回圣诞树':
+   tell(active?planetHelp:completed?'轻触太阳，重温我们的星光':
     book?'轻触行星，翻开回忆 · 轻触星空返回':'拖动旋转行星 · 轻触星空返回',5900)
   }
   if(focused>=0&&performance.now()-focusTime>1800&&!nodes[focused].matches(':focus-visible'))focus(-1)
@@ -106,17 +105,6 @@ const memories=(()=>{
   canvas.style.cursor=n<0?'':'pointer'
   focused=n
  }
- function aim(hand,pose){
-  if(!hand||!visible()){
-   finger.hidden=true;locked=-1;focus(-1);return -1
-  }
-  const x=(1-hand[8].x)*innerWidth,y=hand[8].y*innerHeight
-  finger.hidden=pose!=='rotate'&&pose!=='pinch'
-  finger.style.transform='translate('+x+'px,'+y+'px)'
-  if(pose!=='pinch'||locked<0)locked=finger.hidden?-1:hit(x,y,24)
-  focus(locked)
-  return locked
- }
  function open(i){
   if(!visible()||!points[i])return
   if(!book?.groups[i]){focus(i);tell(planets[i].name);return}
@@ -125,7 +113,7 @@ const memories=(()=>{
   flyStart=performance.now()
   solar.fly(i,0)
   mode='flight';group=i;drag=null;tell();focus(i)
-  finger.hidden=true;menu.hidden=true;locked=-1
+  hidePaw();menu.hidden=true
   document.body.dataset.memory='flight'
 
   setTimeout(()=>{
@@ -136,6 +124,7 @@ const memories=(()=>{
    $('#chapter').textContent=book.groups[i][0]
    const unread=book.groups[i][1].findIndex(id=>!viewed[i].has(id))
    show(Math.max(0,unread));$('#back').focus({preventScroll:true})
+   if(active)tell(book.groups[i][1].length>1?'张掌左挥下一张，右挥上一张 · 握拳返回':'这组只有一张 · 握拳返回',5500)
   },1120)
  }
  function show(index){
@@ -168,7 +157,22 @@ const memories=(()=>{
    $('#words').animate([{opacity:0,offset:0},{opacity:0,offset:.5},{opacity:1}],{duration:1350})
   }
   photo.onerror=()=>{$('#words').textContent='这张照片暂时无法显示。'}
-  photo.src='private/'+id+'.webp'
+  photo.src=book.images?.[id]||'private/'+id+'.webp'
+ }
+ function turn(step){
+  if(mode!=='album')return
+  const size=book.groups[group][1].length
+  if(size===1){tell('这组只有一张 · 握拳返回',2200);return}
+  const next=page+step
+  if(next<0||next>=size){
+   tell(step>0?'已经是最后一张了 · 握拳返回':'已经是第一张了',1900)
+   return
+  }
+  show(next)
+  tell((next+1)+' / '+size,1250)
+  const arrow=$(step>0?'#next':'#prev')
+  arrow.classList.add('flipped')
+  setTimeout(()=>arrow.classList.remove('flipped'),500)
  }
  function fit(){
   if(mode!=='album'||!photo.naturalWidth)return
@@ -252,6 +256,7 @@ const memories=(()=>{
  }
  function close(){
   if(mode!=='album')return
+  hidePaw();tell()
   if(viewed[group].size===book.groups[group][1].length){
    visited.add(group)
    nodes[group].classList.add('seen')
@@ -274,7 +279,7 @@ const memories=(()=>{
   solar.finale(false)
   stars.inert=false
   mode='';delete document.body.dataset.memory
-  menu.hidden=false;latched=true;priorX=null;focus(-1)
+  menu.hidden=false;focus(-1)
   if(keyboardEntry&&!stars.hidden)nodes[group].focus({preventScroll:true})
  }
  function celebrate(){
@@ -325,6 +330,6 @@ const memories=(()=>{
    if(e.key==='ArrowRight')show(page+1)
   }else if(mode==='finale'&&e.key==='Escape'){finale.hidden=true;finish()}
  })
- return {tick,hit,open,aim,reset,sun,close,turn:step=>show(page+step),
+ return {tick,hit,open,focus,reset,sun,close,turn,
   hover:(x,y)=>focus(hit(x,y,9)),busy:()=>!!mode}
 })()

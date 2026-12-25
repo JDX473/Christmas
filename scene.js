@@ -7,6 +7,7 @@ const layer=new THREE.WebGLRenderTarget(1,1,{
  generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter
 })
 const uniforms={layer:{value:layer.texture},mouth:{value:new THREE.Vector2(0,.5)}}
+uniforms.approach={value:new THREE.Vector2(1,0)}
 for(const key of ['time','age','turn','spread','heart','unit','aspect','scale','base','density'])uniforms[key]={value:0}
 const cloud=winterCloud()
 const points=new THREE.Points(cloud.geometry,new THREE.ShaderMaterial({
@@ -22,11 +23,16 @@ const screen=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMateria
 }))
 screen.frustumCulled=false
 post.add(screen)
-let quality=1
+let quality=1,handScale=1
+function setHandScale(scale){
+ if(scale===handScale)return
+ handScale=scale
+ resize()
+}
 function resize(){
  const a=innerWidth/innerHeight,u=uniforms
  const ratio=Math.min(Math.max(1.35,devicePixelRatio),2.4,Math.sqrt(3500000/(innerWidth*innerHeight)))
- R.setPixelRatio(ratio*(.74+.26*quality))
+ R.setPixelRatio(ratio*(.74+.26*quality)*handScale)
  R.setSize(innerWidth,innerHeight,false)
  layer.setSize(canvas.width,canvas.height)
  u.unit.value=canvas.height;u.aspect.value=a
@@ -49,7 +55,9 @@ function changeWorld(on){
 }
 resize();addEventListener('resize',resize)
 function render(now){
+ if(stage==='encounter')return
  const elapsed=now-last,dt=Math.min(.1,elapsed/1000),u=uniforms
+ if(active&&elapsed<(handScale<1?40:16)){requestAnimationFrame(render);return}
  // A slow shader compile or a suspended tab must not skip the fountain.
  if(opened!==null&&u.age.value<5.6)opened+=Math.max(0,elapsed-120)
  last=now;u.time.value=(now-start)/1000
@@ -73,6 +81,7 @@ function render(now){
  u.spread.value=spreadFrom+(target-spreadFrom)*f
  advanceStory(age)
  u.heart.value+=(Number(openingLetter)-u.heart.value)*(1-Math.exp(-dt*3.6))
+ treeHome.update(dt)
  frames++
  if(now-check>2400){
   if(age>2&&frames*1000/(now-check)<29&&quality>.36&&!document.hidden){

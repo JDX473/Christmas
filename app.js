@@ -20,6 +20,7 @@ function tell(text='',ms=4300){
  if(ms)hintTimeout=setTimeout(()=>hint.classList.remove('show'),ms)
 }
 function setStage(next){
+ treeHome.clear()
  document.body.dataset.stage=stage=next
  menu.hidden=next!=='explore'
  menu.open=false
@@ -53,6 +54,7 @@ function begin(now=performance.now()){
 }
 $('#replay').onclick=()=>{
  if(active)stop()
+ treeHome.reset()
  opened=null
  memories.reset()
  setStage('waiting')
@@ -69,6 +71,7 @@ document.addEventListener('pointerdown',e=>{
  if(!menu.contains(e.target))menu.open=false
 })
 document.addEventListener('keydown',e=>{
+ if(stage==='encounter')return
  if(e.key==='Escape'&&menu.open)menu.open=false
  else if(e.key==='Escape'&&target&&!memories.busy())scatter(false)
  if(e.target===canvas&&(e.key==='Enter'||e.key===' ')&&stage==='explore'){
@@ -79,7 +82,7 @@ document.addEventListener('keydown',e=>{
 function scatter(on){
  if(openingLetter||memories.busy()||Number(on)===target)return
  changeWorld(on)
- memories.aim(null)
+ memories.focus(-1)
  tell()
  if(!on&&active)tell(instructions)
 }
@@ -98,14 +101,19 @@ canvas.onpointerdown=e=>{
  if(stage==='invite')setStage('explore')
  tell()
  canvas.setPointerCapture(e.pointerId)
- drag={start:e.clientX,last:e.clientX,y:e.clientY,angle:rotation,moved:false,star:memories.hit(e.clientX,e.clientY)}
+ drag={start:e.clientX,last:e.clientX,y:e.clientY,angle:rotation,moved:false,
+  home:treeHome.aim(e.clientX,e.clientY),star:memories.hit(e.clientX,e.clientY)}
 }
 canvas.onpointermove=e=>{
- if(e.pointerType==='mouse')memories.hover(e.clientX,e.clientY)
+ if(e.pointerType==='mouse'){
+  memories.hover(e.clientX,e.clientY)
+  if(!drag)treeHome.aim(e.clientX,e.clientY)
+ }
  if(!drag||!e.isPrimary)return
  const dx=e.clientX-drag.start
  if(Math.hypot(dx,e.clientY-drag.y)>6)drag.moved=true
  if(drag.moved){
+  treeHome.clear()
   if(target)solar.rotate((e.clientX-drag.last)*4/innerWidth)
   else rotation=drag.angle+dx*.012
   drag.last=e.clientX
@@ -114,13 +122,15 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{
  if(!e.isPrimary)return
  if(drag&&!drag.moved&&uniforms.spread.value===target){
-  if(drag.star>=0)memories.open(drag.star)
+  if(drag.home)enterEncounter(true)
+  else if(drag.star>=0)memories.open(drag.star)
   else if(!memories.sun(e.clientX,e.clientY))scatter(!target)
  }
  drag=null
+ if(e.pointerType!=='mouse')treeHome.clear()
 }
-canvas.onpointercancel=()=>drag=null
-canvas.onpointerleave=()=>memories.hover(-100,-100)
+canvas.onpointercancel=()=>{drag=null;treeHome.clear()}
+canvas.onpointerleave=()=>{memories.hover(-100,-100);treeHome.clear()}
 
 // 音乐入口隐藏时不创建播放器，也不请求音频文件。
 if(!music.hidden)setupMusic()
@@ -155,66 +165,138 @@ function setupMusic(){
 
 const video=document.createElement('video')
 video.muted=true;video.playsInline=true
-let active=false,session=0,tracker,priorX,pose='',since=0,latched=false,lastSeen=0
-const instructions='试着向星星张开手掌'
-let swipeStart=null,swipeUntil=0
+let active=false,session=0,tracker
+const instructions='张掌展开星空 · 比 V 左右转动 · 捏合拆信'
+const planetHelp='食指移动猫爪 · 捏合选中行星 · 握拳返回'
+const controls=new HandControls(),paw=$('#fingertip')
+let hovered=null,lostTimer,mouseUntil=0,slowFrames=0
+function highlight(control){
+ if(hovered===control)return
+ hovered?.classList.remove('paw-target')
+ hovered=control
+ hovered?.classList.add('paw-target')
+}
+function hidePaw(){
+ clearTimeout(lostTimer);lostTimer=null
+ paw.hidden=true
+ paw.classList.remove('at-home')
+ treeHome.clear()
+ document.body.classList.remove('paw-active')
+ highlight(null)
+ if(stage==='encounter')encounter?.point(-200,-200,false)
+ memories.focus(-1)
+}
+function manualInput(){
+ if(!active)return
+ mouseUntil=performance.now()+650
+ if(!paw.hidden)hidePaw()
+ controls.reset()
+}
+document.addEventListener('pointermove',manualInput)
+document.addEventListener('pointerdown',manualInput)
+function controlAt(x,y){
+ const control=document.elementFromPoint(x,y)?.closest('button,summary')
+ if(control?.matches(':enabled,summary')&&!control.closest('[inert]'))return control
+ // 摄像头定位没有鼠标精细。在可见按钮边缘留一点容差，多个按钮只取最近的一个。
+ const group=dialog.open?dialog:!$('#album').hidden?$('#album'):
+  !$('#finale').hidden?$('#finale'):menu
+ let near=null,best=Infinity
+ const targets=group===menu&&!menu.open?'summary':'button:enabled,summary'
+ for(const button of group.querySelectorAll(targets)){
+  const r=button.getBoundingClientRect()
+  if(!r.width||!r.height)continue
+  const margin=button===hovered?20:12
+  const dx=x-r.left-r.width/2,dy=y-r.top-r.height/2
+  if(Math.abs(dx)>r.width/2+margin||Math.abs(dy)>r.height/2+margin)continue
+  const dist=Math.hypot(dx,dy)
+  if(dist<best){best=dist;near=button}
+ }
+ return near
+}
 function gesture(hand,now){
- if(memories.busy()&&document.body.dataset.memory!=='album'){swipeStart=null;return}
- if(!hand){
-  memories.aim(null)
-  priorX=null;swipeStart=null
-  if(now-lastSeen>200){pose='';latched=false}
+ if(!active||now<mouseUntil)return
+ const mode=document.body.dataset.memory
+ const album=mode==='album'
+ const aspect=video.videoWidth&&video.videoHeight?video.videoWidth/video.videoHeight:4/3
+ // 转场期间仍跟踪手型，避免持续握拳一次退回两层。
+ const state=controls.sample(hand,now,aspect,album)
+ if((stage!=='explore'&&stage!=='encounter')||mode==='flight'||mode==='return'||openingLetter&&!dialog.open){
+  if(!paw.hidden)hidePaw()
   return
  }
- lastSeen=now
- const dist=(a,b)=>Math.hypot(hand[a].x-hand[b].x,hand[a].y-hand[b].y)
- const palm=dist(0,9)
- const extended=[8,12,16,20].filter(i=>dist(0,i)>dist(0,i-2)+palm*.24).length
- const next=dist(4,8)<palm*.32&&extended>=1?'pinch':extended===4?'open':extended===0?'closed':'rotate'
- const aimed=memories.aim(hand,next)
- if(next!==pose){pose=next;since=now;latched=false;priorX=null}
- // A deliberate horizontal swipe changes one photo. Reset before accepting another.
- if(memories.busy()&&next==='open'){
-  if(now<swipeUntil)return
-  const x=hand[9].x
-  if(!swipeStart||now-swipeStart.time>670)swipeStart={x,time:now}
-  if(Math.abs(x-swipeStart.x)>.22){
-   memories.turn(Math.sign(x-swipeStart.x))
-   swipeStart=null;swipeUntil=now+700
-  }
+ if(!state){
+  if(!paw.hidden&&!lostTimer)lostTimer=setTimeout(hidePaw,275)
   return
  }
- swipeStart=null
- if(now-since<300||openingLetter)return
- if(memories.busy()){
-  if(next==='closed'&&!latched){latched=true;memories.close()}
+ clearTimeout(lostTimer);lostTimer=null
+ const {pose,progress,fire,turn,rotation:delta}=state
+ const edge=Math.min(32,Math.max(23,innerHeight*.033))
+ const x=Math.max(edge,Math.min(innerWidth-edge,state.x*innerWidth))
+ const y=Math.max(edge,Math.min(innerHeight-edge,state.y*innerHeight))
+ // 原生对话框位于浏览器顶层，猫爪跟随当前可操作的页面。
+ const layer=dialog.open?dialog:document.body
+ if(paw.parentNode!==layer)layer.append(paw)
+ paw.hidden=false
+ document.body.classList.add('paw-active')
+ paw.dataset.pose=pose
+ paw.style.transform='translate3d('+x+'px,'+y+'px,0)'
+ paw.style.setProperty('--hold',progress)
+ const pointing=pose==='point'||pose==='pinch'
+ if(stage==='encounter'){
+  const aiming=encounter?.point(pointing?x:-200,pointing?y:-200,pose==='pinch'&&fire)
+  paw.classList.toggle('aiming',!!aiming)
   return
  }
- if(!latched){
-  if(next==='pinch'){
-   if(aimed>=0)memories.open(aimed)
+ const control=pointing?controlAt(x,y):null
+ highlight(control)
+ const planet=pointing&&!control?memories.hit(x,y,23):-1
+ const home=pointing&&!control&&!menu.open&&treeHome.aim(x,y,true)
+ if(!pointing||control||menu.open)treeHome.clear()
+ paw.classList.toggle('at-home',home)
+ memories.focus(planet)
+ paw.classList.toggle('aiming',!!control||planet>=0||home)
+ if(fire&&pose==='pinch'&&control){
+  control.click()
+  return
+ }
+ if(dialog.open){
+  if(fire&&pose==='closed')dialog.close()
+  return
+ }
+ if(menu.open){
+  if(fire)menu.open=false
+  return
+ }
+ if(album){
+  if(turn)memories.turn(turn)
+  if(fire&&pose==='closed')memories.close()
+  return
+ }
+ if(memories.busy())return
+ if(fire){
+  if(pose==='pinch'){
+   if(home)enterEncounter(true)
+   else if(planet>=0)memories.open(planet)
    else if(!target)reveal()
+   else memories.sun(x,y)
   }
-  if(next==='open')scatter(true)
-  if(next==='closed')scatter(false)
-  latched=true
+  if(pose==='open')scatter(true)
+  if(pose==='closed')scatter(false)
  }
- if(next==='rotate'&&priorX!=null&&aimed<0){
-  const delta=(priorX-hand[9].x)*6
+ if(delta){
   if(target)solar.rotate(delta)
   else rotation+=delta
  }
- priorX=hand[9].x
 }
 function stop(message=target?'轻触行星探索，轻触星空返回':touchHint){
- memories.aim(null)
+ hidePaw();controls.reset();mouseUntil=0
  active=false;session++
+ slowFrames=0;setHandScale(1)
  video.srcObject?.getTracks().forEach(track=>track.stop())
  video.srcObject=null
  tracker?.close();tracker=null
  cameraBtn.setAttribute('aria-pressed','false')
- cameraBtn.textContent='手势体验';tell(message)
- pose='';priorX=null;latched=false
+ cameraBtn.textContent='手势体验';tell(stage==='encounter'&&arguments.length===0?'已关闭手势':message)
 }
 function failure(err){
  console.warn(err)
@@ -230,33 +312,61 @@ cameraBtn.onclick=async()=>{
  cameraBtn.textContent='关闭手势'
  tell('仅在本机识别手势，不上传画面',0)
  try{
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false})
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480,frameRate:{ideal:30,max:30}},audio:false})
   if(id!==session){stream.getTracks().forEach(t=>t.stop());return}
   video.srcObject=stream
   stream.getVideoTracks()[0].onended=()=>{if(id===session)stop()}
   await video.play()
   if(id!==session)return
   tell('正在加载手势识别…',0)
-  const {FilesetResolver,HandLandmarker}=await import('./vendor/vision_bundle.mjs')
-  const files=await FilesetResolver.forVisionTasks('./vendor')
-  const model=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'./vendor/hand_landmarker.task'},runningMode:'VIDEO',numHands:1})
-  if(id!==session){model.close();return}
-  tracker=model;tell(target?'指向行星后轻捏，握拳返回圣诞树':instructions,6000)
-  let frame=-1
-  function sample(){
-   if(id!==session)return
-   try{
-    if(video.readyState>=2&&video.currentTime!==frame){
-     frame=video.currentTime
-     const t=performance.now()
-     gesture(tracker.detectForVideo(video,t).landmarks[0],t)
-    }
-    setTimeout(sample,70)
-   }catch(err){failure(err)}
-  }
-  sample()
+  tracker=startHandCamera(video,
+   (hand,time)=>{
+    if(id!==session)return
+    // 连续多帧延迟过高才降低背景分辨率。猫爪和照片始终保持原始清晰度。
+    slowFrames=performance.now()-time>110?slowFrames+1:0
+    if(slowFrames===4)setHandScale(.78)
+    if(slowFrames===9)setHandScale(.62)
+    gesture(hand,time)
+   },
+   ()=>{if(id===session)tell(stage==='encounter'?'食指移动猫爪，捏合点选星钉和机关':target?planetHelp:instructions,6000)},
+   err=>{if(id===session)failure(err)})
  }catch(err){if(id===session)failure(err)}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop()})
 addEventListener('pagehide',()=>stop())
-requestAnimationFrame(render)
+let encounter,entering=false
+function leaveEncounter(){
+ encounter?.close()
+ treeHome.reset()
+ hidePaw();tell()
+ if(opened===null){asked=true;begin(performance.now()-15000)}
+ setStage('explore')
+ last=performance.now()
+ canvas.focus({preventScroll:true})
+ requestAnimationFrame(render)
+}
+async function enterEncounter(fromHome=false){
+ if(entering||memories.busy()||openingLetter||stage==='encounter')return
+ entering=true;drag=null
+ hidePaw();menu.open=false;tell(fromHome?'':'正在准备归途…',0)
+ setStage(fromHome?'approach':'encounter')
+ const arrival=fromHome?treeHome.enter():null
+ $('#invitation').inert=true
+ try{
+  const {createEncounter}=await import('./encounter/game.js?v=chapter-2')
+  encounter??=await createEncounter({leave:leaveEncounter,toggleHand:()=>cameraBtn.click(),handEnabled:()=>active})
+  if(arrival){await arrival;setStage('encounter')}
+  tell()
+  encounter.open(fromHome)
+ }catch(err){
+  if(arrival)await arrival
+  console.error(err)
+  leaveEncounter();tell('归途加载失败，请刷新后再试')
+ }finally{entering=false}
+}
+$('#meet').onclick=()=>enterEncounter()
+if(new URLSearchParams(location.search).has('encounter'))enterEncounter()
+else requestAnimationFrame(render)
+if(['localhost','127.0.0.1'].includes(location.hostname)&&location.search==='?hands'){
+ import('./tests/hand-check.js')
+}

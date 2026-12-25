@@ -4,11 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>A Gift for You · 给你的圣诞礼物</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=kitten-3">
-<link rel="stylesheet" href="memories.css?v=giftbox-1">
+<link rel="stylesheet" href="style.css?v=hearth-1">
+<link rel="stylesheet" href="memories.css?v=paw-2">
+<link rel="stylesheet" href="encounter/game.css?v=journey-1">
 <body data-stage="waiting">
 <div id="snowfield" aria-hidden="true"></div>
-<canvas id="tree" aria-label="拖动旋转，轻触圣诞树展开行星，轻触空白返回" tabindex="-1"></canvas>
+<canvas id="tree" aria-label="拖动旋转，轻触圣诞树展开行星，轻触树根小屋进入归途，轻触空白返回" tabindex="-1"></canvas>
 <section id="invitation">
  <h1>A Gift for You</h1>
  <div>我们的第一个圣诞节</div>
@@ -16,7 +17,37 @@
 </section>
 <header>Merry Christmas,<small>MY LOVE</small></header>
 <div id="stars" hidden></div>
-<div id="fingertip" hidden></div>
+<div id="fingertip" aria-hidden="true" hidden>
+ <svg viewBox="0 0 100 100">
+  <defs>
+   <radialGradient id="paw-fur" cx="38%" cy="24%" r="79%">
+    <stop stop-color="#fff"/><stop offset=".68" stop-color="#fff4e2"/><stop offset="1" stop-color="#eab69c"/>
+   </radialGradient>
+   <radialGradient id="paw-pad" cx="40%" cy="22%" r="85%">
+    <stop stop-color="#ffbfca"/><stop offset=".64" stop-color="#ff8aa2"/><stop offset="1" stop-color="#df597b"/>
+   </radialGradient>
+   <g id="paw-toe">
+    <ellipse rx="10.5" ry="13.5" fill="url(#paw-fur)" stroke="#ffe2bc" stroke-width="1"/>
+    <ellipse rx="6.1" ry="8.2" cy="-.8" fill="url(#paw-pad)"/>
+    <ellipse cx="-1.8" cy="-5" rx="2" ry="1.3" fill="#fff" opacity=".77"/>
+   </g>
+  </defs>
+  <circle class="paw-ring" cx="50" cy="50" r="47" pathLength="1" stroke="#ffe09d" stroke-width="3"/>
+  <g class="paw-print" stroke="none">
+   <path fill="url(#paw-fur)" stroke="#ffdfb9" d="M50 27C69 27 81 48 79 63Q76 81 59 80Q50 78 41 80Q22 82 21 62C20 47 31 27 50 27Z"/>
+   <use href="#paw-toe" transform="translate(21 41) rotate(-28) scale(.92)"/>
+   <use href="#paw-toe" transform="translate(38.5 27) rotate(-10)"/>
+   <use href="#paw-toe" transform="translate(61.5 27) rotate(10)"/>
+   <use href="#paw-toe" transform="translate(79 41) rotate(28) scale(.92)"/>
+   <path fill="url(#paw-pad)" d="M50 43C59 43 60 51 66 55C77 65 67 76 57 72Q50 69 43 72C32 76 23 64 34 55C40 51 41 43 50 43"/>
+   <path fill="#fff4ed" d="M50 64C48 62 41 59 43 55Q46 51 50 55Q55 51 57 55C59 59 52 63 50 64"/>
+   <g transform="translate(68 75) rotate(-25)">
+    <path fill="#e63858" stroke="#ffc7a6" stroke-width="1.5" d="M0 0Q-18 -17 -16 0Q-18 16 0 3Q17 16 16 0Q16 -17 0 0Z"/>
+    <circle r="4.6" fill="#ffd383"/><circle r="1.7" cx="-1" cy="-1" fill="#fff6ce"/>
+   </g>
+  </g>
+ </svg>
+</div>
 <section id="album" hidden role="dialog" aria-modal="true" aria-labelledby="chapter">
  <button id="back" aria-label="返回行星">×</button>
  <div id="chapter"></div>
@@ -39,6 +70,7 @@
  <summary aria-label="更多选项" title="更多选项">•••</summary>
  <div class="menu">
   <button id="camera">手势体验</button>
+  <button id="meet">归途 · 三章</button>
   <button id="love">拆开信封</button>
   <button id="replay">重播开场</button>
  </div>
@@ -53,12 +85,15 @@
 <dialog><button aria-label="关闭信件">×</button><b>✧</b><h2></h2><p></p><address></address></dialog>
 <script src="vendor/three.min.js"></script>
 <script src="particles.js?v=giftbox-1"></script>
-<script src="shaders.js?v=kitten-3"></script>
-<script src="scene.js?v=kitten-3"></script>
+<script src="shaders.js?v=hearth-1"></script>
+<script src="scene.js?v=hearth-1"></script>
+<script src="hearth.js?v=1"></script>
 <script src="plush.js?v=2"></script>
 <script src="gift.js?v=plush-2"></script>
 <script src="solar.js?v=giftbox-1"></script>
 <script src="private/book.js"></script>
-<script src="memories.js?v=giftbox-1"></script>
-<script src="app.js?v=kitten-2"></script>
+<script src="hand-camera.js?v=2"></script>
+<script src="gestures.js?v=paw-2"></script>
+<script src="memories.js?v=paw-1"></script>
+<script src="app.js?v=chapter-2"></script>
 </body></html>
